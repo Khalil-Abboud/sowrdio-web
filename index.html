@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <title>Sowrdio • Sword arena</title>
+    <link rel="icon" href="./dash-icon.png" />
+    <link rel="stylesheet" href="./client/style.css" />
+  </head>
+  <body>
+    <div id="game"></div>
+    <main id="overlay">
+      <section id="home">
+        <div class="hero"></div>
+        <h1>SOWRDIO</h1>
+        <p id="summary">Free-for-all sword arena</p>
+        <div class="settings">
+          <input
+            aria-label="Player name"
+            id="name"
+            maxlength="9"
+            placeholder="Your name"
+            autocomplete="off"
+          /><select id="mode" aria-label="Game mode">
+            <option value="local">Solo + bots</option>
+            <option value="online">Online</option>
+          </select>
+        </div>
+        <div class="buttons">
+          <button id="play" disabled>Play</button
+          ><button class="gold" id="shop">Shop</button
+          ><button class="blue" id="records">Records</button>
+        </div>
+        <footer id="help">
+          Mouse &nbsp; Move　 •　 Left click &nbsp; Attack　 •　 Q &nbsp; Dash
+        </footer>
+      </section>
+      <section hidden id="details">
+        <header>
+          <h2 id="title"></h2>
+          <button class="blue" id="back">Back</button>
+        </header>
+        <div id="rows"></div>
+      </section>
+      <section hidden id="lost">
+        <h2>Knocked out!</h2>
+        <p id="result"></p>
+        <progress id="timer" max="10"></progress>
+        <div class="buttons">
+          <button id="end" class="blue">End run</button
+          ><button id="revive">Free revive</button>
+        </div>
+      </section>
+    </main>
+    <div id="audio-controls">
+      <button
+        id="audio"
+        aria-label="Audio settings"
+        title="Audio settings"
+        aria-expanded="false"
+        aria-controls="audio-panel"
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" />
+          <path id="waves" d="M16 9q3 3 0 6M19 5q6 7 0 14" />
+        </svg>
+      </button>
+      <div id="audio-panel" hidden>
+        <label for="music-volume"
+          >Music <output id="music-value"></output
+        ></label>
+        <input id="music-volume" type="range" min="0" max="100" step="1" />
+        <label for="effects-volume"
+          >Sound effects <output id="effects-value"></output
+        ></label>
+        <input id="effects-volume" type="range" min="0" max="100" step="1" />
+        <button id="mute">Mute all</button>
+      </div>
+    </div>
+    <div id="hud" hidden>
+      <div id="map">
+        <div id="scope"></div>
+        <i id="dot"></i>
+      </div>
+      <div id="coins" class="wallet"></div>
+      <div id="leaders"></div>
+      <div id="progress">
+        <header><b id="level"></b><span id="xp"></span></header>
+        <progress id="bar"></progress>
+      </div>
+      <button id="dash" aria-label="Dash"><span id="count"></span></button>
+      <button id="strike">Attack</button>
+      <div id="stick" hidden><i></i></div>
+    </div>
+    <script type="module" src="./client/main.ts"></script>
+  </body>
+</html>
