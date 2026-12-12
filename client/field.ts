@@ -76,6 +76,9 @@ export class Field extends Phaser.Scene {
   focus: Point = { x: width / 2, y: height / 2 };
   zoom = 1;
   scaleFactor = 1;
+  viewportWidth = 0;
+  viewportHeight = 0;
+  private pixelRatio = 1;
   constructor(
     private ready: () => void,
     private loop: (dt: number) => void,
@@ -91,6 +94,33 @@ export class Field extends Phaser.Scene {
   }
   create() {
     this.g = this.add.graphics();
+    const parent = this.scale.parent;
+    const resize = () => {
+      const w = parent.clientWidth;
+      const h = parent.clientHeight;
+      if (!w || !h) return;
+
+      // Keep game coordinates in CSS pixels and size the backing buffer separately.
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const bufferWidth = Math.round(w * ratio);
+      const bufferHeight = Math.round(h * ratio);
+      this.viewportWidth = w;
+      this.viewportHeight = h;
+      this.pixelRatio = ratio;
+      if (this.scale.width !== bufferWidth || this.scale.height !== bufferHeight)
+        this.scale.resize(bufferWidth, bufferHeight);
+
+      this.cameras.main.setOrigin(0, 0).setZoom(bufferWidth / w, bufferHeight / h);
+      for (const { label } of this.views.values()) label.setResolution(ratio);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(parent);
+    window.addEventListener("resize", resize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      observer.disconnect();
+      window.removeEventListener("resize", resize);
+    });
+    resize();
     this.ready();
   }
   update(_: number, ms: number) {
@@ -136,12 +166,16 @@ export class Field extends Phaser.Scene {
         this.views.delete(id);
       }
     for (const a of frame.actors)
-      if (!this.views.has(a.id)) this.views.set(a.id, sprites(this, a));
+      if (!this.views.has(a.id)) {
+        const view = sprites(this, a);
+        view.label.setResolution(this.pixelRatio);
+        this.views.set(a.id, view);
+      }
   }
   draw(frame: Frame, me: View | undefined, time: number, dt: number) {
     const g = this.g.clear(),
-      w = this.scale.width,
-      h = this.scale.height;
+      w = this.viewportWidth,
+      h = this.viewportHeight;
     const progress = ((me?.level ?? 1) - 1) / 29;
     this.zoom +=
       (1 + 0.28 * progress + 0.36 * progress ** 3 - this.zoom) *

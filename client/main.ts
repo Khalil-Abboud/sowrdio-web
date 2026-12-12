@@ -454,8 +454,8 @@ function hud(me: View) {
     dot = el("dot").style;
   dot.left = x + "%";
   dot.top = y + "%";
-  const sw = (innerWidth / field.scaleFactor / width) * 100,
-    sh = (innerHeight / field.scaleFactor / height) * 100;
+  const sw = (field.viewportWidth / field.scaleFactor / width) * 100,
+    sh = (field.viewportHeight / field.scaleFactor / height) * 100;
   scope.left = x - sw / 2 + "%";
   scope.top = y - sh / 2 + "%";
   scope.width = sw + "%";
@@ -521,7 +521,7 @@ const field = new Field(() => {
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
-  scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
+  scale: { mode: Phaser.Scale.NONE, width: "100%", height: "100%" },
   backgroundColor: "#142431",
   scene: field,
   banner: false,

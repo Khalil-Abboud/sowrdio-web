@@ -26,6 +26,11 @@ main,
   margin: 0;
   overflow: hidden;
 }
+#game canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 main {
   display: grid;
   place-items: center;
