@@ -8,6 +8,9 @@ const db = new DatabaseSync(process.env.ARENA_DB || "players.sqlite");
 db.exec(
   "CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, name TEXT, best INTEGER, gold INTEGER)",
 );
+const debit = db.prepare(
+  "UPDATE players SET gold=gold-? WHERE id=? AND gold>=?",
+);
 const top = db.prepare(
   "SELECT name,best AS score FROM players WHERE best>0 ORDER BY best DESC,id LIMIT 8",
 );
@@ -58,6 +61,11 @@ class ArenaRoom extends Room {
       save.run(id, name, score, Math.floor(score / 10));
       Object.assign(profile, load.get(id));
     });
+    player.spend = (price) => {
+      const paid = debit.run(price, id, price).changes === 1;
+      if (!paid) Object.assign(profile, load.get(id));
+      return paid;
+    };
     this.sessions.set(client, player);
     client.send("frame", this.world.frame(true));
     client.send("status", player.status());

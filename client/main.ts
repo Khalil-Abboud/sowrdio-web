@@ -6,6 +6,7 @@ import {
   height,
   step,
   required,
+  startCost,
   clamp,
   cooldown,
   type Frame,
@@ -34,6 +35,10 @@ const endpoint =
   import.meta.env.VITE_ARENA_URL ||
   (import.meta.env.DEV ? "ws://127.0.0.1:2567" : "");
 if (!endpoint) mode.querySelector('[value="online"]')?.remove();
+if (!endpoint) {
+  mode.hidden = true;
+  nickname.style.width = "58%";
+}
 function read(key: string) {
   try {
     return localStorage.getItem("sowrdio." + key);
@@ -82,6 +87,19 @@ const local = new Player(wallet, (score) => {
       .slice(0, 8);
   write("solo", JSON.stringify({ ...wallet, records }));
 });
+local.spend = (price) => {
+  try {
+    const saved = JSON.parse(read("solo") || "{}");
+    if (saved.gold !== wallet.gold) return false;
+    localStorage.setItem(
+      "sowrdio.solo",
+      JSON.stringify({ ...saved, gold: wallet.gold - price }),
+    );
+    return true;
+  } catch {
+    return false;
+  }
+};
 let world = new Arena(),
   frame = world.frame(true),
   status = local.status();
@@ -132,7 +150,7 @@ function setStatus(s: Status) {
         " XP  •  +" +
         Math.floor(s.score / 10) +
         " gold"
-      : "Free-for-all sword arena";
+      : endpoint ? "Free-for-all sword arena" : "Solo arena vs. bots";
   play.textContent = s.score >= 0 ? "Play again" : "Play";
   el("revive").textContent =
     hasAds && !room ? "Watch ad to revive" : "Free revive";
@@ -173,15 +191,57 @@ function showScores(scores: Score[]) {
   });
 }
 function showDetails(shop: boolean) {
+  el("details").classList.toggle("store", shop);
   el("details").hidden = false;
   el("home").hidden = true;
   el("title").textContent = shop ? "Shop" : "All-time records";
   const rows = el("rows");
   if (shop) {
-    const balance = document.createElement("div");
-    balance.className = "wallet";
+    rows.innerHTML =
+      '<div class="funds">Your gold <strong class="wallet"></strong></div><p>Choose your starting level for one run. Earn 1 gold per 10 XP. Level 1 is always free.</p><div class="levels"></div><button id="buyStart" disabled>Choose a level</button>';
+    const grid = rows.querySelector(".levels")!;
+    const balance = rows.querySelector(".wallet")!;
     balance.textContent = String(status.gold);
-    rows.replaceChildren(balance, "No items available");
+    const buy = rows.querySelector<HTMLButtonElement>("#buyStart")!;
+    for (let level = 2; level <= 10; level++) {
+      const price = startCost(level);
+      const card = document.createElement("button");
+      card.className = "level-card";
+      card.setAttribute("aria-pressed", "false");
+      card.innerHTML =
+        "<i></i><span>Level " +
+        level +
+        '</span><b class="wallet">' +
+        price +
+        "</b>";
+      card.querySelector("i")!.style.backgroundPosition =
+        ((level - 1) % 6) * 20 + "% " + Math.floor((level - 1) / 6) * 25 + "%";
+      card.onclick = () => {
+        grid
+          .querySelector('[aria-pressed="true"]')
+          ?.setAttribute("aria-pressed", "false");
+        card.setAttribute("aria-pressed", "true");
+        const missing = price - status.gold;
+        buy.disabled = missing > 0;
+        buy.textContent =
+          missing > 0
+            ? "Need " + missing + " more gold"
+            : "Start level " + level + " · " + price + " gold";
+        buy.onclick = () => {
+          buy.disabled = true;
+          enable();
+          write("name", nickname.value);
+          send({ action: "play", name: nickname.value, startLevel: level });
+          setTimeout(() => {
+            if (!status.id && buy.isConnected) {
+              buy.textContent = "Check balance and reopen shop";
+              balance.textContent = String(status.gold);
+            }
+          }, 1500);
+        };
+      };
+      grid.append(card);
+    }
   } else if (room) {
     rows.textContent = "Loading…";
     room.send("records");

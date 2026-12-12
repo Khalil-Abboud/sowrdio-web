@@ -16,7 +16,12 @@ export function reward(level: number) {
 export type Point = { x: number; y: number };
 export type Score = { name: string; score: number };
 export type Profile = { gold: number; best: number };
+export function startCost(level: number) {
+  if (!Number.isInteger(level) || level < 1 || level > 10) return Infinity;
+  return level === 1 ? 0 : Math.round(10 * 1.5 ** (level - 2));
+}
 export type Input = {
+  startLevel?: number;
   action: "play" | "move" | "attack" | "dash" | "revive" | "finish";
   x?: number;
   y?: number;
@@ -140,6 +145,7 @@ export class Player {
   constructor(
     public profile: Profile,
     public save: (score: Score) => void,
+    public spend?: (price: number) => boolean,
   ) {}
   finish() {
     const run = this.actor ?? this.dead;
@@ -236,8 +242,18 @@ export class Arena {
           )
             .slice(0, 9)
             .join("") || "Guest";
-      const next = this.spawn(p.name, p, old?.level);
+      const level = old?.level ?? msg.startLevel ?? 1;
+      const price = old ? 0 : startCost(level);
+      if (!Number.isFinite(price) || price > p.profile.gold) return;
+      const next = this.spawn(p.name, p, level);
       if (!next) return;
+      if (price > 0) {
+        if (p.spend && !p.spend(price)) {
+          this.remove(next);
+          return;
+        }
+        p.profile.gold -= price;
+      }
       if (old) {
         next.xp = old.xp;
         next.total = old.total;

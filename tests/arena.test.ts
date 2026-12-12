@@ -108,3 +108,17 @@ test("expired revive cannot be claimed", () => {
   assert.equal(q.actor, undefined);
   assert.equal(q.profile.gold, 1);
 });
+
+test("start levels validate funds and charge once per run", () => {
+  const a = new Arena(), p = player();
+  p.profile.gold = 23;
+  for (const startLevel of [0, 2.5, 5, 11]) {
+    a.input(p, { action: "play", startLevel });
+    assert.ok(!p.actor);
+    assert.equal(p.profile.gold, 23);
+  }
+  a.input(p, { action: "play", startLevel: 4 });
+  assert.equal(p.actor!.level, 4);
+  assert.equal(p.actor!.total, 0);
+  assert.equal(p.profile.gold, 0);
+});
