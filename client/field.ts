@@ -60,9 +60,9 @@ function sprites(scene: Phaser.Scene, a: View) {
     .text(0, 0, a.name, {
       fontFamily: "Segoe UI, sans-serif",
       fontStyle: "bold",
-      fontSize: "18px",
+      fontSize: "54px",
       stroke: "#131727",
-      strokeThickness: 4,
+      strokeThickness: 12,
     })
     .setOrigin(0.5)
     .setDepth(3);
@@ -78,7 +78,6 @@ export class Field extends Phaser.Scene {
   scaleFactor = 1;
   viewportWidth = 0;
   viewportHeight = 0;
-  private pixelRatio = 1;
   constructor(
     private ready: () => void,
     private loop: (dt: number) => void,
@@ -94,36 +93,37 @@ export class Field extends Phaser.Scene {
   }
   create() {
     this.g = this.add.graphics();
-    const parent = this.scale.parent;
-    const resize = () => {
-      const w = parent.clientWidth;
-      const h = parent.clientHeight;
-      if (!w || !h) return;
-
-      // Keep game coordinates in CSS pixels and size the backing buffer separately.
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const bufferWidth = Math.round(w * ratio);
-      const bufferHeight = Math.round(h * ratio);
-      this.viewportWidth = w;
-      this.viewportHeight = h;
-      this.pixelRatio = ratio;
-      if (this.scale.width !== bufferWidth || this.scale.height !== bufferHeight)
-        this.scale.resize(bufferWidth, bufferHeight);
-
-      this.cameras.main.setOrigin(0, 0).setZoom(bufferWidth / w, bufferHeight / h);
-      for (const { label } of this.views.values()) label.setResolution(ratio);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(parent);
-    window.addEventListener("resize", resize);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      observer.disconnect();
-      window.removeEventListener("resize", resize);
-    });
-    resize();
+    this.syncViewport();
     this.ready();
   }
+  private syncViewport() {
+    const parent = this.scale.parent;
+    const w = parent.clientWidth;
+    const h = parent.clientHeight;
+    if (!w || !h) return;
+
+    // Use native phone resolution within a three-megapixel rendering budget.
+    const ratio = Math.max(1, Math.min(window.devicePixelRatio || 1, 3,
+      Math.sqrt(3_000_000 / (w * h))));
+    const bufferWidth = Math.round(w * ratio);
+    const bufferHeight = Math.round(h * ratio);
+    const camera = this.cameras.main;
+    const canvas = this.game.canvas;
+    if (w === this.viewportWidth && h === this.viewportHeight &&
+        canvas.width === bufferWidth && canvas.height === bufferHeight &&
+        camera.width === bufferWidth && camera.height === bufferHeight) return;
+
+    this.viewportWidth = w;
+    this.viewportHeight = h;
+    this.scale.resize(bufferWidth, bufferHeight);
+    camera.setViewport(0, 0, bufferWidth, bufferHeight)
+      .setOrigin(0, 0).setZoom(bufferWidth / w, bufferHeight / h);
+    const context = this.game.context;
+    if (context instanceof CanvasRenderingContext2D) context.imageSmoothingQuality = "high";
+  }
   update(_: number, ms: number) {
+    // Mobile browsers can report intermediate sizes while rotating or hiding toolbars.
+    this.syncViewport();
     this.loop(Math.min(ms / 1000, 0.15));
   }
   reset() {
@@ -168,7 +168,6 @@ export class Field extends Phaser.Scene {
     for (const a of frame.actors)
       if (!this.views.has(a.id)) {
         const view = sprites(this, a);
-        view.label.setResolution(this.pixelRatio);
         this.views.set(a.id, view);
       }
   }
@@ -266,7 +265,7 @@ export class Field extends Phaser.Scene {
         .setDisplaySize(2.56 * r * stretch, (2.56 * r) / stretch);
       label
         .setPosition(x, y + r * 0.58)
-        .setScale(Math.min(1, (r * 1.9) / label.width, r * 0.031))
+        .setScale(Math.min(1 / 3, (r * 1.9) / label.width, (r * 0.031) / 3))
         .setColor(me === a ? "#aaffda" : "#ffffff");
     }
   }

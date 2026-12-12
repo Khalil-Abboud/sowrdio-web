@@ -519,7 +519,7 @@ const field = new Field(() => {
   });
 }, loop);
 new Phaser.Game({
-  type: Phaser.AUTO,
+  type: navigator.maxTouchPoints > 0 ? Phaser.CANVAS : Phaser.AUTO,
   parent: "game",
   scale: { mode: Phaser.Scale.NONE, width: "100%", height: "100%" },
   backgroundColor: "#142431",
